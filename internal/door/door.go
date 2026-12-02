@@ -271,7 +271,7 @@ func (d *Door) view(name string, data []byte) error {
 			}
 		case r == 'i' || r == 'I':
 			auto = false
-			if e := d.info(metadata(c)); e != nil {
+			if e := d.sauceDetails(name, c); e != nil {
 				return e
 			}
 		case r == '?':

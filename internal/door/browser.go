@@ -327,23 +327,8 @@ func (d *Door) browserScreen(b *browser, notice string) string {
 	var out strings.Builder
 	out.WriteString("\x1b[0;40m\x1b[2J")
 	w := d.W - 1
-	// The supplied ANSI's cyan/white stripes and grey title strip, fitted to the caller.
-	fmt.Fprint(&out, "\x1b[1;1H\x1b[0;36;47m\xdb\x1b[1;36m\xdb\x1b[1;37m\xdb\x1b[0;30;47m")
-	title := d.Config.BrowserTitle
-	if title == "" {
-		title = "ArtVu Gallery v1.0"
-	}
-	titleText := fit(" "+title, w-6)
-	if i := strings.LastIndex(titleText, " v1.0"); i >= 0 {
-		out.WriteString(titleText[:i+1])
-		out.WriteString("\x1b[1;37m")
-		out.WriteString(titleText[i+1 : i+5])
-		out.WriteString("\x1b[0;30;47m")
-		out.WriteString(titleText[i+5:])
-	} else {
-		out.WriteString(titleText)
-	}
-	out.WriteString("\x1b[1;37;47m\xdb\x1b[1;36m\xdb\x1b[0;36m\xdb")
+	d.galleryBanner(&out, "")
+
 	if b.contents {
 		d.drawContents(&out, b, notice)
 		return out.String()

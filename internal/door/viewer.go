@@ -39,7 +39,7 @@ func (d *Door) viewerScreen(c *art.Canvas, name string, x, y, hrows int, ice boo
 	return b.String()
 }
 
-func (d *Door) viewerHeader(b *strings.Builder, c *art.Canvas, name string) {
+func (d *Door) galleryBanner(b *strings.Builder, name string) {
 	w := d.W - 1
 	area := w - 6
 	title := d.Config.BrowserTitle
@@ -59,6 +59,11 @@ func (d *Door) viewerHeader(b *strings.Builder, c *art.Canvas, name string) {
 		b.WriteString(titleText)
 	}
 	b.WriteString("\x1b[1;37;47m\xdb\x1b[1;36m\xdb\x1b[0;36m\xdb")
+}
+
+func (d *Door) viewerHeader(b *strings.Builder, c *art.Canvas, name string) {
+	d.galleryBanner(b, name)
+	w := d.W - 1
 	inner := w - 4
 	fmt.Fprint(b, "\x1b[2;3H\x1b[1;36;40m")
 	b.WriteString(strings.Repeat("\xdc", inner))
