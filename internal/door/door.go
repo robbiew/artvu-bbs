@@ -10,6 +10,7 @@ import (
 
 	"github.com/robbiew/artvu-bbs/internal/art"
 	"github.com/robbiew/artvu-bbs/internal/library"
+	"github.com/robbiew/artvu-bbs/internal/terminal"
 	gd "github.com/robbiew/godoors"
 )
 
@@ -20,6 +21,7 @@ type Door struct {
 	Deadline time.Time
 	Idle     time.Duration
 	NoICE    bool
+	UTF8     bool
 	last     time.Time
 	ctx      context.Context
 	out      io.Writer
@@ -27,7 +29,7 @@ type Door struct {
 
 func (d *Door) Run(ctx context.Context) error {
 	d.ctx = ctx
-	d.out = gd.Output()
+	d.out = terminal.Output(gd.Output(), d.UTF8)
 	d.last = time.Now()
 	d.W = max(20, min(300, d.W))
 	d.H = max(8, min(120, d.H))

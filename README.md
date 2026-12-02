@@ -39,13 +39,42 @@ For a BBS, use absolute paths and pass the directory containing DOOR32.SYS:
 `--drop /bbs/node1/DOORDROP.INI` or the `DOORDROP_INI` environment variable
 selects GoDoors' experimental DOORDROP.INI support. `--local` ignores that
 variable. On Unix the BBS must wire the caller to standard input/output; on
-Windows GoDoors can use an inherited Door32 socket. Use an ANSI, CP437 terminal
-such as SyncTERM. A UTF-8 desktop terminal does not display raw CP437 correctly.
+Windows GoDoors can use an inherited Door32 socket. BBS launches with a dropfile
+default to CP437 output for clients such as SyncTERM, regardless of the host
+server’s TERM setting. Standalone local terminals default to UTF-8 output, with
+known retro terminal names retaining CP437.
 A supplied dropfile must identify an ANSI terminal. BBS time remaining and idle
 time are enforced during navigation, overlays, filtering, and autoscroll. Expired
 sessions return immediately. `--idle 5m` is the default; `--idle 0` disables it.
 `--width 80 --height 25` overrides geometry detection. Local preview has no BBS
 time limit. Concurrent nodes run separate reader processes against one library.
+
+## Local UTF-8 viewing
+
+Run ArtVu in a modern local terminal without a BBS or dropfile:
+
+```sh
+./artvu --local --art ./art
+```
+
+`--output-mode auto` is the default. It selects UTF-8 for a standalone local TTY
+(or `--local`), except for known retro terminal names such as `ansi`, `syncterm`,
+and `netrunner`. A dropfile launch always defaults to CP437; the BBS host's
+locale or TERM must not determine a remote caller's encoding. Without a dropfile,
+piped standard I/O also defaults to CP437 unless `--local` is specified.
+
+Override the output mode when needed:
+
+```sh
+./artvu --local --art ./art --output-mode utf8
+./artvu --local --art ./art --output-mode cp437
+```
+
+UTF-8 mode converts CP437 artwork, block borders, connectors, shaded scroll bars,
+and `▲▼` glyphs to Unicode using Go's `golang.org/x/text/encoding/charmap`.
+ANSI cursor and color sequences pass through unchanged. Use a monospaced font
+with box-drawing and block characters. Source packs are still interpreted as
+CP437; this option selects terminal output encoding, not UTF-8 source art support.
 
 ## Pack maintenance
 
