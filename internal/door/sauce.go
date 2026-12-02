@@ -10,18 +10,19 @@ import (
 	gd "github.com/robbiew/godoors"
 )
 
-type sauceLine struct {
+type panelLine struct {
 	label, value string
 	heading      bool
 	continuation bool
 }
-type saucePanel struct {
-	lines             []sauceLine
+type infoPanel struct {
+	lines             []panelLine
 	x, y, width, page int
 	content           int
+	title             string
 }
 
-func wrapSauce(text string, width int) []string {
+func wrapPanelText(text string, width int) []string {
 	text = safe(sauceValue(text))
 	var lines []string
 	for len(text) > width {
@@ -34,25 +35,11 @@ func wrapSauce(text string, width int) []string {
 	}
 	return append(lines, text)
 }
-func (d *Door) layoutSauce(c *art.Canvas) saucePanel {
-	p := saucePanel{width: min(68, d.W-4)}
+func (d *Door) layoutSauce(c *art.Canvas) infoPanel {
+	p := infoPanel{width: min(68, d.W-4), title: "SAUCE DETAILS"}
 	inner := p.width - 4
-	add := func(label, value string) {
-		if inner < 36 {
-			p.lines = append(p.lines, sauceLine{label: label})
-			for _, s := range wrapSauce(value, inner) {
-				p.lines = append(p.lines, sauceLine{value: s})
-			}
-		} else {
-			for i, s := range wrapSauce(value, inner-13) {
-				l := ""
-				if i == 0 {
-					l = label
-				}
-				p.lines = append(p.lines, sauceLine{label: l, value: s, continuation: i > 0})
-			}
-		}
-	}
+	add := func(label, value string) { addPanelField(&p, label, value) }
+
 	s := c.Sauce
 	present := "Not recorded"
 	if s.Present {
@@ -83,16 +70,21 @@ func (d *Door) layoutSauce(c *art.Canvas) saucePanel {
 	add("Data / File", data)
 	add("Flags", flags)
 	add("Font", font)
-	p.lines = append(p.lines, sauceLine{value: fmt.Sprintf("Comments (%d)", len(s.Comments)), heading: true})
+	p.lines = append(p.lines, panelLine{value: fmt.Sprintf("Comments (%d)", len(s.Comments)), heading: true})
 	comments := s.Comments
 	if len(comments) == 0 {
 		comments = []string{"-"}
 	}
 	for _, comment := range comments {
-		for _, s := range wrapSauce(comment, inner) {
-			p.lines = append(p.lines, sauceLine{value: s})
+		for _, s := range wrapPanelText(comment, inner) {
+			p.lines = append(p.lines, panelLine{value: s})
 		}
 	}
+	return d.centerPanel(p)
+}
+
+func (d *Door) centerPanel(p infoPanel) infoPanel {
+	inner := p.width - 4
 	for _, line := range p.lines {
 		n := len(line.value)
 		if line.label != "" {
@@ -113,7 +105,7 @@ func (d *Door) layoutSauce(c *art.Canvas) saucePanel {
 	p.y = 2 + (d.H-2-height)/2 // body is between the banner and footer
 	return p
 }
-func (d *Door) sauceScreen(name string, p saucePanel, top int) string {
+func (d *Door) panelScreen(name string, p infoPanel, top int) string {
 	top = max(0, min(top, max(0, len(p.lines)-p.page)))
 	var b strings.Builder
 	b.WriteString("\x1b[0;37;40m\x1b[2J")
@@ -134,7 +126,7 @@ func (d *Door) sauceScreen(name string, p saucePanel, top int) string {
 			b.WriteString(title)
 		}
 	}
-	border(p.y, 0xc9, 0xbb, " SAUCE DETAILS ")
+	border(p.y, 0xc9, 0xbb, " "+p.title+" ")
 	inner := p.width - 4
 	for row := 0; row < p.page; row++ {
 		y := p.y + row + 1
@@ -215,10 +207,12 @@ func (d *Door) sauceScreen(name string, p saucePanel, top int) string {
 	return b.String()
 }
 func (d *Door) sauceDetails(name string, c *art.Canvas) error {
-	p := d.layoutSauce(c)
+	return d.showPanel(name, d.layoutSauce(c))
+}
+func (d *Door) showPanel(name string, p infoPanel) error {
 	top := 0
 	for {
-		if _, e := io.WriteString(d.out, d.sauceScreen(name, p, top)); e != nil {
+		if _, e := io.WriteString(d.out, d.panelScreen(name, p, top)); e != nil {
 			return e
 		}
 		r, k, e := d.wait()
@@ -242,5 +236,23 @@ func (d *Door) sauceDetails(name string, c *art.Canvas) error {
 			top = len(p.lines) - p.page
 		}
 		top = max(0, min(top, max(0, len(p.lines)-p.page)))
+	}
+}
+
+func addPanelField(p *infoPanel, label, value string) {
+	inner := p.width - 4
+	if inner < 36 {
+		p.lines = append(p.lines, panelLine{label: label})
+		for _, s := range wrapPanelText(value, inner) {
+			p.lines = append(p.lines, panelLine{value: s})
+		}
+	} else {
+		for i, s := range wrapPanelText(value, inner-13) {
+			l := ""
+			if i == 0 {
+				l = label
+			}
+			p.lines = append(p.lines, panelLine{label: l, value: s, continuation: i > 0})
+		}
 	}
 }
