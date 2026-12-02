@@ -237,6 +237,11 @@ centered CP437 panel with the gallery header and footer. Long comments wrap;
 Arrows and Page Up/Down scroll, and Home/End jump to the first/last page.
 Q, Escape, or Enter returns to the artwork at its previous scroll position.
 
+Press ? for a centered Help panel matching the SAUCE screen. Help is specific
+to the gallery, pack contents, or artwork viewer and groups the available controls
+into sections. It wraps and scrolls on smaller terminals; Q, Escape, or Enter
+returns to the screen that opened it.
+
 ## Gallery title
 
 Copy `examples/artvu.json` and pass `--config /path/to/artvu.json` to set

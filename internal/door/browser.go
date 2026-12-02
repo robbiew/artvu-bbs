@@ -298,7 +298,11 @@ func (d *Door) browse() error {
 				notice = e.Error()
 			}
 		case r == '?':
-			if e := d.info([]string{"ArtVu Gallery", "Up/Down: move the active lightbar; Left/Right: change columns", "Enter on a year: focus its packs; Enter on a pack: browse art", "Opening a pack shows only its files; Enter views a file", "Enter on a file: view ANSI / text / DIZ", "PgUp/PgDn, Home/End: move within the active column", "Escape: previous screen; at the main screen, return to BBS", "Q/Esc: back one screen; exit only on main screen; R: refresh", "The active column is cyan; a dark parent row and connector mark its context."}); e != nil {
+			context := helpGallery
+			if b.contents {
+				context = helpContents
+			}
+			if e := d.help(context, ""); e != nil {
 				return e
 			}
 		default:

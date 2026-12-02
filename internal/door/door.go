@@ -276,7 +276,7 @@ func (d *Door) view(name string, data []byte) error {
 			}
 		case r == '?':
 			auto = false
-			if e := d.info([]string{"ArtVu ANSI viewer", "Arrows: pan horizontally and vertically", "PgUp/PgDn: vertical page; Home: origin; End: bottom", "[ / ]: far left / right", "Space: toggle automatic vertical scrolling; +/-: slower / faster", "H: hide/show all five header rows; I: full SAUCE and comments", "8 / 3 / 6: re-render at 80 / 132 / 160 columns", "C: toggle iCE (unless --no-ice); Esc / Q: file list", "Art control codes are interpreted locally, never replayed.", "Raster, RIP, XBin, animation, music, and executable files unsupported."}); e != nil {
+			if e := d.help(helpViewer, name); e != nil {
 				return e
 			}
 		}

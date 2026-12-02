@@ -15,7 +15,7 @@ func TestSaucePanelCenteredAndStyled(t *testing.T) {
 	d := Door{W: 80, H: 25}
 	c := &art.Canvas{Width: 160, Height: 416, Sauce: art.Sauce{Present: true, Title: "ICE", Author: "Mr.R0b070", Group: "Blocktronics", Date: "20220315", Width: 160, Height: 420, DataType: 1, FileType: 1, Flags: 3, Font: "IBM VGA"}}
 	p := d.layoutSauce(c)
-	raw := d.sauceScreen("mrb-ice.ans", p, 0)
+	raw := d.panelScreen("mrb-ice.ans", p, 0)
 	v, e := art.Parse([]byte(raw), 80)
 	if e != nil {
 		t.Fatal(e)
@@ -53,7 +53,7 @@ func TestSaucePanelScrollingAndBounds(t *testing.T) {
 			t.Fatal("long comments should scroll")
 		}
 		for _, top := range []int{0, len(p.lines) - p.page} {
-			raw := d.sauceScreen("comments.ans", p, top)
+			raw := d.panelScreen("comments.ans", p, top)
 			v, e := art.Parse([]byte(raw), d.W)
 			if e != nil {
 				t.Fatal(e)
@@ -71,7 +71,7 @@ func TestSaucePanelMissingAndUntrustedValues(t *testing.T) {
 	d := Door{W: 80, H: 25}
 	c := &art.Canvas{Width: 80, Height: 1}
 	p := d.layoutSauce(c)
-	raw := d.sauceScreen("none.ans", p, 0)
+	raw := d.panelScreen("none.ans", p, 0)
 	if !strings.Contains(raw, "Not recorded") {
 		t.Fatal("missing record status")
 	}
@@ -81,7 +81,7 @@ func TestSaucePanelMissingAndUntrustedValues(t *testing.T) {
 		}
 	}
 	c.Sauce = art.Sauce{Present: true, Title: "bad\x1b[2J", Comments: []string{"\x1b]52;payload\a"}}
-	raw = d.sauceScreen("bad\x1b[2J.ans", d.layoutSauce(c), 0)
+	raw = d.panelScreen("bad\x1b[2J.ans", d.layoutSauce(c), 0)
 	if strings.Count(raw, "\x1b[2J") != 1 || strings.Contains(raw, "\x1b]52") {
 		t.Fatal("untrusted controls escaped")
 	}
