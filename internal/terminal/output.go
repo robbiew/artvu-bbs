@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"unicode/utf8"
 
 	"golang.org/x/text/encoding/charmap"
 )
@@ -45,25 +46,64 @@ func Output(dst io.Writer, utf8 bool) io.Writer {
 	return &utf8Writer{dst: dst}
 }
 
-type utf8Writer struct{ dst io.Writer }
-
-var controlGlyphs = strings.NewReplacer("\x1e", "▲", "\x1f", "▼")
+type utf8Writer struct {
+	dst     io.Writer
+	pending []byte // remainder of an already-consumed CP437 cell's UTF-8 rune
+}
 
 func (w *utf8Writer) Write(p []byte) (int, error) {
-	// Never guess that a CP437 byte pair is UTF-8: box drawing can form valid
-	// UTF-8 by coincidence. The renderer's input encoding is known to be CP437.
-	converted, e := charmap.CodePage437.NewDecoder().Bytes(p)
-	if e != nil {
-		return 0, e
+	// A previous partial write may have split a Unicode character. Finish it
+	// before accepting more source bytes, including when p is empty.
+	if len(w.pending) > 0 {
+		n, e := w.dst.Write(w.pending)
+		if n < 0 || n > len(w.pending) {
+			return 0, fmt.Errorf("invalid destination write count %d", n)
+		}
+		w.pending = w.pending[n:]
+		if e == nil && len(w.pending) > 0 {
+			e = io.ErrShortWrite
+		}
+		if e != nil {
+			return 0, e
+		}
 	}
-	// The codec preserves low controls, but these are intentional screen glyphs.
-	text := controlGlyphs.Replace(string(converted))
-	n, e := io.WriteString(w.dst, text)
-	if e == nil && n != len(text) {
+	if len(p) == 0 {
+		return 0, nil
+	}
+	converted := make([]byte, 0, len(p)*2)
+	ends := make([]int, len(p))
+	for i, b := range p {
+		// The source is known CP437, even when adjacent bytes form valid UTF-8.
+		r := charmap.CodePage437.DecodeByte(b)
+		switch b {
+		case 0x1e:
+			r = '▲'
+		case 0x1f:
+			r = '▼'
+		}
+		converted = utf8.AppendRune(converted, r)
+		ends[i] = len(converted)
+	}
+	written, e := w.dst.Write(converted)
+	if written < 0 || written > len(converted) {
+		return 0, fmt.Errorf("invalid destination write count %d", written)
+	}
+	if written < len(converted) && e == nil {
 		e = io.ErrShortWrite
 	}
-	if e != nil {
+	if written == 0 {
 		return 0, e
 	}
-	return len(p), nil
+	// A source cell is consumed as soon as any of its encoded bytes are sent.
+	// Buffer only that cell's unfinished suffix; callers retry the remaining
+	// source at p[consumed:] without duplicating output or splitting a rune.
+	last := 0
+	for ends[last] < written {
+		last++
+	}
+	consumed := last + 1
+	if written < ends[last] {
+		w.pending = append(w.pending[:0], converted[written:ends[last]]...)
+	}
+	return consumed, e
 }
