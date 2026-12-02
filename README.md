@@ -1,9 +1,7 @@
 # ArtVu
 
 A GoDoors BBS door for browsing 16 Colors art packs and viewing CP437 ANSI,
-ASCII, text, NFO, and FILE_ID.DIZ files. Inspired by classic blue-bar BBS file
-browsers and XQTR's ANSI Viewer controls. The Go implementation is independent;
-no XQTR source or artwork is bundled.
+ASCII, text, NFO, and FILE_ID.DIZ files.
 
 ArtVu renders art into a virtual canvas, then displays a terminal-sized window.
 Move both horizontally and vertically without losing colors or cursor-positioned
@@ -277,3 +275,11 @@ ArtVu is licensed under the [MIT License](LICENSE).
 
 Copyright (c) 2026 Robbie Whiting. Downloaded art packs remain the work of their
 respective creators and are not covered by ArtVu's license.
+
+## Shout-outs
+
+Thanks to [XQTR](https://github.com/xqtr) for his ANSI viewer work and the
+inspiration for ArtVu's scrolling controls. Check out his
+[xAnsiViewer repository](https://github.com/xqtr/xAnsiViewer).
+
+ArtVu is an independent Go implementation; no XQTR source or artwork is bundled.
