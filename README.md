@@ -9,6 +9,23 @@ content. Terminal size is detected through GoDoors; a missing response defaults
 to 80x25. The interface adapts to 20–300 columns and 8–120 rows. Gallery chrome reserves one terminal column to avoid wrapping; the art viewport
 uses the full width with autowrap disabled.
 
+## Screenshots
+
+80×25 terminal captures. Click an image to view it at full size.
+
+| Year and pack browser | Pack contents |
+| --- | --- |
+| [![Year and pack browser with a connector linking the selected year to its pack](docs/screenshots/pack-browser.png)](docs/screenshots/pack-browser.png) | [![Pack contents with filename, artist, group, and SAUCE width columns](docs/screenshots/pack-contents.png)](docs/screenshots/pack-contents.png) |
+| Choose a year and browse its packs with linked lightbars. | Browse artwork and check its width before opening it. |
+
+| ANSI viewer | SAUCE details |
+| --- | --- |
+| [![Wide ANSI artwork with the metadata header and horizontal scroll indicator](docs/screenshots/ansi-viewer.png)](docs/screenshots/ansi-viewer.png) | [![SAUCE details showing the title, artist, group, dimensions, color flags, and font](docs/screenshots/sauce-details.png)](docs/screenshots/sauce-details.png) |
+| Pan wide artwork horizontally and vertically; H hides the header. | Press I to inspect the original SAUCE record. |
+
+Viewer artwork: *Jadzia* by Kirkman. Metadata example: *ICE* by Mr.R0b070.
+Both are from [Blocktronics on iCE](https://16colo.rs/pack/blocktronicsonice).
+
 ## Build and launch
 
 Requires Go 1.26+ and [fetch16c](https://github.com/robbiew/fetch16c) on the
