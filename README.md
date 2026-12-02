@@ -232,7 +232,10 @@ The footer stays visible when the header is hidden.
 
 SAUCE width determines wrapping when available; otherwise files wrap at 80
 columns. Width override keys allow unusual files to be interpreted differently.
-The I overlay includes original SAUCE fields, flags, font and comments.
+The I overlay displays original SAUCE fields, flags, font and comments in a
+centered CP437 panel with the gallery header and footer. Long comments wrap;
+Arrows and Page Up/Down scroll, and Home/End jump to the first/last page.
+Q, Escape, or Enter returns to the artwork at its previous scroll position.
 
 ## Gallery title
 
