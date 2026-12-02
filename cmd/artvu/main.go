@@ -13,7 +13,9 @@ import (
 	"github.com/robbiew/artvu-bbs/internal/door"
 	"github.com/robbiew/artvu-bbs/internal/library"
 	"github.com/robbiew/artvu-bbs/internal/syncer"
+	"github.com/robbiew/artvu-bbs/internal/terminal"
 	gd "github.com/robbiew/godoors"
+	"golang.org/x/term"
 )
 
 func main() {
@@ -32,6 +34,7 @@ func run() error {
 	root := f.String("art", "art", "fetch16c art directory")
 	drop := f.String("drop", "", "Door32 directory or DOORDROP.INI path (empty: local or DOORDROP_INI)")
 	local := f.Bool("local", false, "local preview; ignore dropfile environment")
+	outputMode := f.String("output-mode", "auto", "terminal encoding: auto (UTF-8 locally, CP437 with dropfile), utf8, cp437")
 	cfg := f.String("config", "", "UI configuration JSON")
 	width := f.Int("width", 0, "terminal width override")
 	height := f.Int("height", 0, "terminal height override")
@@ -52,6 +55,12 @@ func run() error {
 	if *local && *drop != "" {
 		return fmt.Errorf("use either --local or --drop")
 	}
+	hasDrop := !*local && (*drop != "" || os.Getenv("DOORDROP_INI") != "")
+	isLocal := *local || !hasDrop && term.IsTerminal(int(os.Stdin.Fd())) && term.IsTerminal(int(os.Stdout.Fd()))
+	mode, e := terminal.ResolveMode(*outputMode, isLocal, os.Getenv("TERM"))
+	if e != nil {
+		return e
+	}
 	config, e := door.LoadConfig(*cfg)
 	if e != nil {
 		return e
@@ -60,8 +69,8 @@ func run() error {
 	if e != nil {
 		return fmt.Errorf("open art library (run artvu sync first): %w", e)
 	}
-	d := door.Door{Lib: lib, Config: config, Idle: *idle, NoICE: *noICE}
-	if !*local && (*drop != "" || os.Getenv("DOORDROP_INI") != "") {
+	d := door.Door{Lib: lib, Config: config, Idle: *idle, NoICE: *noICE, UTF8: mode == "utf8"}
+	if hasDrop {
 		info, e := gd.OpenSession(*drop)
 		if e != nil {
 			return e
