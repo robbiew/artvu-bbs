@@ -1,0 +1,5 @@
+# Preserve CP437 bytes, DOS line endings, spacing, and SAUCE trailers exactly.
+*.ans binary
+*.ANS binary
+*.diz binary
+*.DIZ binary
