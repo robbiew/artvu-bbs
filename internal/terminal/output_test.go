@@ -85,3 +85,72 @@ func TestLargeFrame(t *testing.T) {
 		t.Fatal("large converted frame corrupted")
 	}
 }
+
+// A destination can make progress and fail in the same Write call.
+type limitedWriter struct {
+	bytes.Buffer
+	limits []int
+	fail   bool
+}
+
+func (w *limitedWriter) Write(p []byte) (int, error) {
+	n := len(p)
+	if len(w.limits) > 0 {
+		n = min(n, w.limits[0])
+		w.limits = w.limits[1:]
+	}
+	w.Buffer.Write(p[:n])
+	if n < len(p) && w.fail {
+		return n, io.ErrUnexpectedEOF
+	}
+	return n, nil
+}
+func TestPartialWriteAccountingAndRetry(t *testing.T) {
+	for _, tc := range []struct {
+		name, source, want string
+		limits             []int
+		first              int
+	}{
+		{"ASCII", "ABC", "ABC", []int{1}, 1},
+		{"complete Unicode cell", "\xdbX", "█X", []int{3}, 1},
+		{"split Unicode cell", "\xdbX", "█X", []int{1}, 1},
+		{"split second cell", "A\xdbB", "A█B", []int{2}, 2},
+		{"repeated suffix failures", "\xdbX", "█X", []int{1, 1, 0, 1}, 1},
+		{"triangle", "\x1eX", "▲X", []int{2}, 1},
+	} {
+		for _, fail := range []bool{false, true} {
+			t.Run(tc.name+map[bool]string{false: "/short", true: "/error"}[fail], func(t *testing.T) {
+				dst := &limitedWriter{limits: append([]int(nil), tc.limits...), fail: fail}
+				w := Output(dst, true)
+				n, e := w.Write([]byte(tc.source))
+				if n != tc.first || e == nil {
+					t.Fatalf("first write: (%d,%v), want %d and error", n, e, tc.first)
+				}
+				consumed := n
+				for attempt := 0; attempt < 10; attempt++ {
+					n, e = w.Write([]byte(tc.source[consumed:]))
+					consumed += n
+					if e == nil {
+						break
+					}
+				}
+				if e != nil || consumed != len(tc.source) || dst.String() != tc.want || !utf8.Valid(dst.Bytes()) {
+					t.Fatalf("retry: consumed=%d error=%v output=%q", consumed, e, dst.String())
+				}
+			})
+		}
+	}
+}
+func TestSplitFinalRuneCanFlushWithoutNewInput(t *testing.T) {
+	dst := &limitedWriter{limits: []int{1}, fail: true}
+	w := Output(dst, true)
+	if n, e := w.Write([]byte{0xdb}); n != 1 || e == nil {
+		t.Fatal(n, e)
+	}
+	if n, e := w.Write(nil); n != 0 || e != nil {
+		t.Fatal(n, e)
+	}
+	if dst.String() != "█" {
+		t.Fatalf("lost rune suffix: %q", dst.String())
+	}
+}
